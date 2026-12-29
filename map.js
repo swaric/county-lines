@@ -1,5 +1,5 @@
 import {makeEarth} from './earth.js?v=city1';
-import {cityLayer} from './cities.js';
+import {cityLayer} from './cities.js?v=2';
 import {rad,wrap,clamp,basis,ground,unproject,line,route,fit,networks,direct,waterways} from './geography.js?v=city1';
 import {places,coords,readPlaces,matches,markers,heading,subtype,display} from './places.js?v=city1';
 

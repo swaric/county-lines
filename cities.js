@@ -1,6 +1,18 @@
 import {rad,wrap,clamp,load,plane} from './geography.js?v=city1';
 import {renderer} from './architecture.js';
 
+// Brief CDN interruptions should not leave holes in the current view.
+async function cityFile(name,binary=false){
+  for(const delay of [350,1150]){
+    try{return await load('cities/'+name,binary)}
+    catch(error){
+      if(/ HTTP 4\d\d$/.test(error.message)&&!/ HTTP (408|429)$/.test(error.message))throw error;
+      await new Promise(resolve=>setTimeout(resolve,delay));
+    }
+  }
+  return load('cities/'+name,binary);
+}
+
 function tile(bytes){
   const h=new Int32Array(bytes,0,2),n=h[0],cells=h[1];
   if(bytes.byteLength!==8+cells*12+n*16)throw Error('Incomplete city tile');
@@ -151,10 +163,10 @@ export function cityLayer(canvas,redraw,warn){
       canvas.dataset.renderer=paint?'webgl':'software';
       if(!paint)paint=software(canvas);
     }
-    if(canvas.dataset.renderer==='webgl')load('cities/landmarks.bin').then(items=>{
+    if(canvas.dataset.renderer==='webgl')cityFile('landmarks.bin').then(items=>{
       models=items;redraw();
     }).catch(()=>warn('Some landmark detail is unavailable.'));
-    Promise.all([load('cities/index.bin'),load('cities/profiles.bin')]).then(([files,details])=>{
+    Promise.all([cityFile('index.bin'),cityFile('profiles.bin')]).then(([files,details])=>{
       index=files;
       for(const [x,y,steps,landmark] of details){
         if(!profiles.has(x))profiles.set(x,new Map());
@@ -167,7 +179,7 @@ export function cityLayer(canvas,redraw,warn){
       if(busy.size>=4)break;
       if(cache.has(key)||busy.has(key)||failed.has(key))continue;
       busy.add(key);
-      load('cities/'+key+'.bin',true).then(bytes=>{
+      cityFile(key+'.bin',true).then(bytes=>{
         const data=tile(bytes);
         cache.set(key,data);
         for(const name of cache.keys()){
