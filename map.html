@@ -9,8 +9,8 @@
   <link rel="canonical" href="https://swaric.github.io/county-lines/map.html">
   <link rel="icon" href="media/road.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="atlas/day-mini.webp" fetchpriority="high">
-  <link rel="stylesheet" href="map.css">
-  <script type="module" src="map.js"></script>
+  <link rel="stylesheet" href="map.css?v=city1">
+  <script type="module" src="map.js?v=city1"></script>
 </head>
 <body>
   <svg hidden aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
@@ -28,6 +28,8 @@
   </svg>
   <main>
     <canvas id="globe" tabindex="0" aria-label="Interactive 3D globe. Drag or use arrow keys to rotate. Zoom with plus and minus. Press Home to reset or slash to search."></canvas>
+    <canvas id="surface" aria-hidden="true"></canvas>
+    <canvas id="city" aria-hidden="true" hidden></canvas>
     <canvas id="overlay" aria-hidden="true"></canvas>
     <noscript>Enable JavaScript to explore this globe. <a href="./">Back to County Lines</a></noscript>
     <header>
@@ -43,7 +45,7 @@
       <div class="box" id="results" hidden></div>
     </section>
     <aside id="picks" aria-label="Quick stops">
-      <h2>Quick stops</h2>
+      <h2>Explore in 3D</h2>
       <button data-pin="21">Detroit <small>MI</small><svg><use href="#go"/></svg></button>
       <button data-pin="1">New York <small>NY</small><svg><use href="#go"/></svg></button>
       <button data-pin="108">Miami <small>FL</small><svg><use href="#go"/></svg></button>
@@ -70,6 +72,7 @@
         <h2>Map layers</h2>
         <button data-layer="hub" aria-pressed="true">Game hubs</button>
         <button data-layer="place" aria-pressed="true">Cities &amp; towns</button>
+        <button data-layer="buildings" aria-pressed="true">3D buildings</button>
         <button data-layer="road" aria-pressed="true">Roads</button>
         <button data-layer="airport" aria-pressed="false">Airports</button>
         <button data-layer="port" aria-pressed="false">Ports</button>
@@ -77,11 +80,19 @@
         <p>Zoom in for local detail.</p>
       </div>
     </div>
+    <div id="camera" class="box" hidden role="group" aria-label="City camera">
+      <button id="turn-left" aria-label="Rotate left" title="Rotate left (Q)"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg></button>
+      <button id="north" title="Face north" aria-label="Face north"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1" d="m12 2 7 19-7-4-7 4z"/></svg><span>N</span></button>
+      <button id="turn-right" aria-label="Rotate right" title="Rotate right (E)"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-3 8M21 4v7h-7"/></svg></button>
+      <label for="pitch">Tilt</label>
+      <input id="pitch" type="range" min="0" max="63" value="53" aria-label="Camera tilt">
+    </div>
+    <button type="button" class="box" role="status" id="city-status" hidden></button>
     <span id="touch-hint">Drag to rotate &nbsp; · &nbsp; Pinch to zoom</span>
     <div id="notice" role="status">Loading globe…</div>
     <footer>
       <div><button id="help">Controls</button><button id="credits">Map credits</button></div>
-      <span class="hint"><span>Drag to rotate</span><b>·</b> Scroll to zoom <b>·</b> Select a place</span>
+      <span class="hint"><span id="gesture">Drag to rotate</span><b>·</b> Scroll to zoom <b>·</b> Select a place</span>
       <div class="readout"><span id="coords"></span><span id="scale"></span></div>
     </footer>
   </main>
@@ -89,9 +100,9 @@
     <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
     <h2 id="guide-title">Exploring the globe</h2>
     <p>Drag to rotate. Scroll, pinch or double-click to zoom. The globe button brings you back to the opening view. Use the moon to cycle through night, day and dusk.</p>
-    <p>Search by name, region or airport code. Use <strong>Local map</strong> for a closer look at a place. The address bar holds a shareable link to your selection or route. Select a marker and choose <strong>Start route</strong>, then search or tap a second stop. Connected US hubs follow the game’s highway paths. Other pairs show direct distances over the globe.</p>
+    <p>Search by name, region or airport code. Choose <strong>View in 3D</strong> or keep zooming in to see the game’s buildings. Use the tilt slider and rotation arrows to look around. You can also right-drag, twist with two fingers, or press Q and E. Press N to face north. The address bar holds a shareable link to your selection or route. Select a marker and choose <strong>Start route</strong>, then search or tap a second stop. Connected US hubs follow the game’s highway paths. Other pairs show direct distances over the globe.</p>
     <p>With the globe focused, use the arrow keys to pan, + and − to zoom and Home to reset. Press / to search, then use the arrows and Enter to select. Escape closes a panel or clears the route.</p>
-    <p>This preview uses a snapshot of the game world. Roads include fictional connections. Local street coverage varies. Distances are for exploring the game.</p>
+    <p>This preview uses a snapshot of the game world. Roads include fictional connections. Local building and street coverage varies. Building heights use game estimates where measurements are missing. The web view simplifies exterior finishes and omits interiors. Distances are for exploring the game.</p>
   </dialog>
   <dialog id="sources" aria-labelledby="sources-title">
     <form method="dialog"><button aria-label="Close"><svg><use href="#close"/></svg></button></form>
@@ -101,6 +112,7 @@
     <p>Terrain from <a href="https://doi.org/10.7289/V5C8276M">ETOPO1</a>, Amante &amp; Eakins (2009), NOAA NGDC. Lake levels from <a href="https://doi.org/10.1038/ncomms13603">HydroLAKES v1.0</a>, Messager et al. (2016), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resampled with Natural Earth lake outlines.</p>
     <p><a href="https://www.naturalearthdata.com/">Natural Earth</a> geography, roads, places and ports. <a href="https://www.geonames.org/">GeoNames</a> place names and centres, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, filtered and standardized for search and lighting. Airports from <a href="https://ourairports.com/data/">OurAirports</a>. US highways and streets from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">US Census Bureau 2025 TIGER/Line</a>.</p>
     <p>Detailed water features around 114 US cities from the <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset">USGS National Hydrography Dataset</a>. Country and state boundaries are generalized. Small sections may be absent.</p>
+    <p>Buildings use the game’s footprints, measured profiles, generated lots and landmark geometry. Data adapted from © Microsoft Corporation <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Global</a> and <a href="https://github.com/microsoft/USBuildingFootprints">US Building Footprints</a>, Overture Maps buildings 2026-12-16.0, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, USGS 3DEP and Esri Community Maps. Overture Places data under <a href="https://cdla.dev/permissive-2-0/">CDLA Permissive 2.0</a>. <a href="atlas/cities/README.txt">Building data, downloads and licensing</a>.</p>
     <p>Selected towns and streets from <a href="https://overturemaps.org/">Overture Maps Foundation</a> release 2026-12-16.0, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and © Microsoft Corporation. Rotterdam via <a href="https://extract.bbbike.org/">BBBike</a>. Adapted databases under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Download the <a href="atlas/towns.json" download>towns</a>, <a href="atlas/lights-towns.png" download>town lighting</a> and <a href="atlas/streets.zip" download>street layers</a>.</p>
   </dialog>
 </body>

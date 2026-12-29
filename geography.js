@@ -17,22 +17,42 @@ function vector(lon,lat){
 }
 export function basis(v){
   const a=v.lon*rad,b=v.lat*rad;
+  const ppm=v.r/6371009;
+  const transition=clamp((ppm-.085)/.25,0,1);
+  v.cityMix=v.buildings ? transition*transition*(3-2*transition) : 0;
+  const turn=(v.heading||0)*v.cityMix*rad,angle=(v.tilt||0)*v.cityMix*rad;
+  v.ca=Math.cos(turn);v.sa=Math.sin(turn);
+  v.cp=Math.cos(angle);v.sp=Math.sin(angle);
+  v.focal=Math.max(v.h*1.98,v.w*1.08);v.ppm=ppm;
   v.east=[-Math.sin(a),Math.cos(a),0];
   v.north=[-Math.cos(a)*Math.sin(b),-Math.sin(a)*Math.sin(b),Math.cos(b)];
   v.front=vector(v.lon,v.lat);
   v.cos=Math.cos(b);v.sin=Math.sin(b);
   // Spherical cap containing all four corners, including polar views.
-  const angular=Math.asin(Math.min(1,Math.hypot(Math.max(v.cx,v.w-v.cx),Math.max(v.cy,v.h-v.cy))/v.r));
+  const factor=1/Math.max(.18,v.cp-v.sp*v.cy/v.focal);
+  const radius=Math.hypot(Math.max(v.cx,v.w-v.cx)*factor*v.cp,Math.max(v.cy,v.h-v.cy)*factor);
+  const angular=Math.asin(Math.min(1,radius/v.r));
   v.dy=angular/rad;
   v.dx=v.dy+Math.abs(v.lat)>=90?180:Math.asin(Math.min(1,Math.sin(angular)/v.cos))/rad;
 }
 export function project(v,lon,lat){
   const a=(lon-v.lon)*rad,b=lat*rad,c=Math.cos(b),s=Math.sin(b),f=c*Math.cos(a);
   if(f*v.cos+s*v.sin<0)return null;
-  return [v.cx+v.r*c*Math.sin(a),v.cy-v.r*(s*v.cos-f*v.sin)];
+  return plane(v,v.r*c*Math.sin(a),v.r*(s*v.cos-f*v.sin));
+}
+export function plane(v,east,north,height=0){
+  const x=east*v.ca-north*v.sa,y=east*v.sa+north*v.ca;
+  const scale=v.focal/Math.max(v.focal*.08,v.focal+y*v.sp-height*v.cp);
+  return [v.cx+scale*x,v.cy-scale*(y*v.cp+height*v.sp)];
+}
+export function unproject(v,x,y){
+  const t=v.cy-y;
+  const north=t/(v.cp-v.sp*t/v.focal),east=(x-v.cx)*(1+v.sp*north/v.focal);
+  return [east*v.ca+north*v.sa,north*v.ca-east*v.sa];
 }
 export function ground(v,x,y){
-  const a=(x-v.cx)/v.r,b=(v.cy-y)/v.r;
+  const [u,w]=unproject(v,x,y);
+  const a=u/v.r,b=w/v.r;
   if(a*a+b*b>1)return null;
   const z=Math.sqrt(1-a*a-b*b);
   return [wrap(v.lon+Math.atan2(a,z*v.cos-b*v.sin)/rad),Math.asin(clamp(b*v.cos+z*v.sin,-1,1))/rad];
@@ -207,13 +227,25 @@ export function networks(redraw,warn){
         let pen=false,x0,y0;
         for(let k=m[j+1];k<m[j+2];k+=2){
           const a=(p[k]/50000-v.lon)*rad,b=p[k+1]/50000*rad,c=Math.cos(b);
-          const x=v.cx+v.r*c*Math.sin(a),y=v.cy-v.r*(Math.sin(b)*v.cos-c*Math.cos(a)*v.sin);
+          const east=v.r*c*Math.sin(a),north=v.r*(Math.sin(b)*v.cos-c*Math.cos(a)*v.sin);
+          const right=east*v.ca-north*v.sa,forward=east*v.sa+north*v.ca;
+          const scale=v.focal/Math.max(v.focal*.08,v.focal+v.sp*forward);
+          const x=v.cx+right*scale,y=v.cy-forward*v.cp*scale;
           if(pen&&(x<0&&x0<0||y<0&&y0<0||x>v.w&&x0>v.w||y>v.h&&y0>v.h))pen=false;
           if(!pen)path.moveTo(x,y);
           else path.lineTo(x,y);
           x0=x;y0=y;pen=true;
         }
       }
+    }
+    if(v.cityMix>.05){
+      const night=v.phase===1;
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.lineWidth=Math.max(1.25,v.ppm*7.5);ctx.strokeStyle=night?'#293348':'#283038be';ctx.stroke(local);
+      ctx.strokeStyle=night?'#c09559a0':'#d6ceba83';ctx.lineWidth=Math.max(.55,v.ppm*.68);ctx.stroke(local);
+      ctx.lineWidth=Math.max(2,v.ppm*12.5);ctx.strokeStyle=night?'#403831':'#574d40e0';ctx.stroke(main);
+      ctx.lineWidth=Math.max(1,v.ppm*1.45);ctx.strokeStyle=night?'#ffb863ed':'#f7c578aa';ctx.stroke(main);
+      ctx.restore();return;
     }
     ctx.lineWidth=clamp(v.z/1100,.8,3);ctx.strokeStyle=v.z<130?'#f8f2db55':'#e3edf695';ctx.stroke(local);
     ctx.lineWidth=clamp(v.z/600,1.25,5);ctx.strokeStyle=v.z<40?'#ffcb7a9e':'#ffc36bb8';ctx.stroke(main);

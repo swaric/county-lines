@@ -11,6 +11,8 @@ uniform vec3 east,north,front;
 uniform vec2 centre;
 uniform float radius,density,zoom;
 uniform int phase;
+uniform vec4 turn;
+uniform float focus;
 uniform sampler2D day,lamps,heights;
 uniform sampler2DArray detail;
 uniform int slots[128];
@@ -22,7 +24,10 @@ float hash(vec2 p){
 }
 void main(){
   vec2 pixel=gl_FragCoord.xy;
-  vec2 q=(pixel-centre)/radius;
+  vec2 screen=pixel-centre;
+  float away=screen.y/max(.03,turn.z-screen.y*turn.w/focus);
+  float right=screen.x*(1.+turn.w*away/focus);
+  vec2 q=vec2(right*turn.x+away*turn.y,away*turn.x-right*turn.y)/radius;
   float d=length(q),outside=(d-1.)*radius/density;
   vec3 haze=vec3(.18,.54,.92);
   if(d>1.){
@@ -60,6 +65,10 @@ void main(){
   globe+=vec3(.22,.093,.021)*(1.-abs(sun-.50)*2.)*z;
   float local=smoothstep(36.,410.,zoom);
   globe=mix(globe,mix(vec3(.031,.065,.105),lit*.35+vec3(.061,.095,.128),sun),local*.83);
+  if(zoom>1000.){
+    vec3 localBase=phase==1?vec3(.04,.072,.11):mix(vec3(.206,.244,.227),vec3(.267,.294,.283),earth.g);
+    globe=mix(globe,localBase,smoothstep(1000.,5400.,zoom)*.69);
+  }
   globe*=.68+.32*sqrt(z);
   globe+=haze*(.38*pow(1.-z,2.2)+.49*pow(1.-z,10.))+vec3(.41,.33,.25)*exp(outside*.92);
   colour=vec4(globe,1.);
@@ -86,7 +95,7 @@ function webgl(canvas,gl,redraw,warn){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const u={};
-  for(const key of 'east north front centre radius density zoom phase slots'.split(' '))u[key]=gl.getUniformLocation(program,key);
+  for(const key of 'east north front centre radius density zoom phase slots turn focus'.split(' '))u[key]=gl.getUniformLocation(program,key);
   const D=gl.TEXTURE_2D,A=gl.TEXTURE_2D_ARRAY;
   const images=['day','lamps','heights','detail'].map((name,i)=>{
     gl.uniform1i(gl.getUniformLocation(program,name),i);
@@ -150,6 +159,8 @@ function webgl(canvas,gl,redraw,warn){
     if(!v.moving)tiles(v);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.uniform2f(u.centre,v.cx*v.px,(v.h-v.cy)*v.px);
+    gl.uniform4f(u.turn,v.ca,v.sa,v.cp,v.sp);
+    gl.uniform1f(u.focus,v.focal*v.px);
     gl.uniform1f(u.radius,v.r*v.px);gl.uniform1f(u.density,v.px);
     gl.uniform1f(u.zoom,v.z);gl.uniform1i(u.phase,v.phase);
     gl.uniform3fv(u.east,v.east);gl.uniform3fv(u.north,v.north);gl.uniform3fv(u.front,v.front);
@@ -174,7 +185,9 @@ function software(canvas,redraw,warn){
     const w=Math.ceil(v.w*s),h=Math.ceil(v.h*s),frame=ctx.createImageData(w,h),out=frame.data;
     const {east:E,north:N,front:F}=v;
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const a=(i/s-v.cx)/v.r,b=(v.cy-j/s)/v.r,d=1-a*a-b*b;
+      const sy=v.cy-j/s,forward=sy/(v.cp-v.sp*sy/v.focal);
+      const right=(i/s-v.cx)*(1+v.sp*forward/v.focal);
+      const a=(right*v.ca+forward*v.sa)/v.r,b=(forward*v.ca-right*v.sa)/v.r,d=1-a*a-b*b;
       if(d<0)continue;
       const z=Math.sqrt(d),k=(j*w+i)*4;
       const u=Math.atan2(E[1]*a+N[1]*b+F[1]*z,E[0]*a+N[0]*b+F[0]*z);

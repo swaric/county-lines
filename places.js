@@ -1,4 +1,4 @@
-import {load,project,wrap} from './geography.js';
+import {load,project,wrap} from './geography.js?v=city1';
 
 export const places=[];
 const hubs=[],districts=[],towns=[],airports=[],ports=[],cities=[];
@@ -121,6 +121,9 @@ export function markers(v,ctx,layers,focus,hover){
       break;
     }
   };
+  if(v.cityMix>.16&&focus[0]&&!focus[1]){
+    if(['hub','district','place','town'].includes(focus[0][3]))marked.add(focus[0].id);
+  }
   for(const p of focus)paint(p,true);
   function group(list,count){
     const max=Math.min(list.length,count);
