@@ -17,8 +17,8 @@
   <link rel="icon" href="media/road.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="media/dusk.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="fonts/condensed-bold.woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=fm1">
-  <script defer src="site.js?v=fm1"></script>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -34,7 +34,6 @@
         <a href="#game" aria-current="location">The game</a>
         <a href="#world">The world</a>
         <a href="#media">Media</a>
-        <a href="#radio">Radio</a>
       </nav>
       <span class="status">In development</span>
     </div>
@@ -104,44 +103,6 @@
       <details><summary>Teaser transcript</summary>
         <p>A hazy synth rises as the Earth turns at night. The words “Every light has a story” appear. A heavy bass beat kicks in as the camera moves toward the United States. “Live yours.” City lights on the East Coast give way to a single point of light. An amber road leads to that star between the words “County Lines.” The beat cuts out, then lands again and fades. End credit reads “AI-assisted editing · AI-generated music.”</p>
       </details>
-    </section>
-
-    <section id="radio" class="station wrap" aria-labelledby="radio-title">
-      <div class="broadcast">
-        <p class="eyebrow">County Lines FM</p>
-        <h2 id="radio-title">Midnight<br><i>traffic</i></h2>
-        <p class="dj">“You’re on County&nbsp;Lines&nbsp;FM. Let’s check traffic.”</p>
-        <audio controls preload="none" aria-label="Midnight Traffic on County Lines FM" src="media/midnight-traffic.mp3"></audio>
-        <div class="tuner" hidden>
-          <button type="button" class="listen" aria-label="Play Midnight Traffic">
-            <svg aria-hidden="true" class="start"><use href="#play"/></svg>
-            <svg aria-hidden="true" class="stop" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="currentColor"/></svg>
-          </button>
-          <div class="wave">
-            <input type="range" aria-label="Seek through the radio segment" min="0" max="32" value="0" step="0.1">
-          </div>
-          <span class="clock"><span id="elapsed">0:00</span> / 0:32</span>
-        </div>
-        <div class="radio-notes">
-          <span>Satire · AI-generated voice and music</span>
-          <a class="save" href="media/midnight-traffic.mp3" download="County Lines FM - Midnight Traffic.mp3" aria-label="Download Midnight Traffic as MP3">MP3<svg aria-hidden="true"><use href="#download"/></svg></a>
-        </div>
-        <p class="radio-error" role="status" hidden>Playback interrupted. <a href="media/midnight-traffic.mp3">Open the audio file</a></p>
-      </div>
-      <div class="bulletins">
-        <a class="bulletin" data-at="3" href="media/midnight-traffic.mp3#t=3">
-          <span class="cue"><svg aria-hidden="true"><use href="#play"/></svg>0:03</span>
-          <span>Over in <strong>MindsEye</strong>, it’s bumper to bumper. <em>Vertically.</em> If you can see the road through your sunroof, you’re in the right lane.</span>
-        </a>
-        <a class="bulletin" data-at="12.5" href="media/midnight-traffic.mp3#t=12.5">
-          <span class="cue"><svg aria-hidden="true"><use href="#play"/></svg>0:12</span>
-          <span>The studio behind the zombie game <strong>The Day Before</strong> announced it was closing four days after launch. I’ve been at this red light longer than that.</span>
-        </a>
-        <a class="bulletin" data-at="22" href="media/midnight-traffic.mp3#t=22">
-          <span class="cue"><svg aria-hidden="true"><use href="#play"/></svg>0:22</span>
-          <span>And judging by the <strong>County Lines</strong> trailer, our traffic helicopter is still in low Earth orbit. We can confirm… <em>Florida.</em></span>
-        </a>
-      </div>
     </section>
   </main>
   <footer class="wrap">
